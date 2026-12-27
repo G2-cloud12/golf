@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#071b18" />
+    <meta name="description" content="Step onto the course in GOLF LEGENDS, a premium 3D golf game." />
+    <title>GOLF LEGENDS — Play the course</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <section class="course-view" aria-label="Golf course">
+        <div id="scene" class="scene"></div>
+        <div class="scene-vignette"></div>
+
+        <header class="topbar">
+          <a class="brand" href="#" aria-label="Golf Legends home">
+            <span class="brand-mark">G</span>
+            <span class="brand-name">GOLF <b>LEGENDS</b><small>THE COURSE IS YOURS</small></span>
+          </a>
+          <div class="top-actions">
+            <button class="icon-button" id="sound-button" aria-label="Toggle sound" title="Toggle sound">
+              <span class="sound-icon">♫</span>
+            </button>
+            <button class="profile-chip" id="profile-button">
+              <span class="avatar">JD</span>
+              <span class="profile-name">JORDAN DAVIS<small>AMATEUR · LVL 04</small></span>
+              <span class="chevron">⌄</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="course-title">
+          <p class="eyebrow"><span class="live-dot"></span> YOUR NEXT ROUND</p>
+          <h1 id="course-name">Green Valley</h1>
+          <p class="course-subtitle"><span id="course-location">PINEHURST, NORTH CAROLINA</span><i></i> <span id="course-weather">CLEAR · 21°</span></p>
+        </div>
+
+        <div class="hole-card glass-card">
+          <div class="hole-number"><span>HOLE</span><strong id="hole-number">01</strong></div>
+          <div class="hole-divider"></div>
+          <div class="hole-stat"><span>PAR</span><strong id="par-value">3</strong></div>
+          <div class="hole-divider"></div>
+          <div class="hole-stat"><span>STROKES</span><strong id="stroke-count">0</strong></div>
+        </div>
+
+        <div class="distance-card glass-card">
+          <span class="distance-icon">⌖</span>
+          <span><b id="distance-value">148</b><small>YDS TO PIN</small></span>
+        </div>
+
+        <div class="wind-card glass-card">
+          <span class="wind-arrow" id="wind-arrow">↗</span>
+          <span><b id="wind-speed">6</b><small id="wind-label">MPH · NE</small></span>
+        </div>
+
+        <div class="aim-guide" id="aim-guide" aria-hidden="true">
+          <span class="aim-line"></span><span class="aim-dot"></span>
+        </div>
+        <div class="drag-hint" id="drag-hint">DRAG TO AIM <span>↔</span></div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="celebration" id="celebration" aria-live="polite" aria-hidden="true">
+          <span class="celebration-kicker">INCREDIBLE SHOT</span>
+          <strong id="celebration-title">BIRDIE!</strong>
+          <span id="celebration-subtitle">A moment for the history books.</span>
+          <button id="next-hole-button" class="button button-primary">PLAY AGAIN <span>→</span></button>
+        </div>
+
+        <div class="course-footer">
+          <span><span class="weather-icon">☼</span> <span id="weather-detail">GOLDEN HOUR</span></span>
+          <span>DRAG TO LOOK AROUND <span class="mouse-symbol">↗</span></span>
+        </div>
+
+        <div class="mobile-menu">
+          <button class="mobile-menu-button" id="mobile-menu-button">☰ <span>MENU</span></button>
+        </div>
+      </section>
+
+      <aside class="play-panel" id="play-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">READY WHEN YOU ARE</p>
+            <h2>Make it count.</h2>
+          </div>
+          <button class="close-panel" id="close-panel" aria-label="Close controls">×</button>
+        </div>
+
+        <div class="shot-status">
+          <div class="status-text"><span class="status-dot"></span><span id="shot-status-text">READY TO PLAY</span></div>
+          <button class="text-button" id="restart-button" title="Restart this hole">↺ <span>RESTART</span></button>
+        </div>
+
+        <div class="control-block aim-block">
+          <div class="control-label"><span>AIM</span><strong><span id="aim-value">0</span><small>°</small></strong></div>
+          <div class="aim-controls">
+            <button class="round-button" id="aim-left" aria-label="Aim left">−</button>
+            <input id="aim-slider" type="range" min="-35" max="35" value="0" aria-label="Shot direction" />
+            <button class="round-button" id="aim-right" aria-label="Aim right">+</button>
+          </div>
+          <div class="range-labels"><span>LEFT</span><span>RIGHT</span></div>
+        </div>
+
+        <div class="control-block club-block">
+          <div class="control-label"><span>YOUR CLUB</span><button id="club-info" class="club-info">CLUB GUIDE ⓘ</button></div>
+          <div class="club-selector">
+            <button id="club-prev" class="club-arrow" aria-label="Previous club">‹</button>
+            <div class="club-display">
+              <span class="club-illustration" id="club-icon">╱</span>
+              <span><b id="club-name">7 IRON</b><small id="club-range">150 YDS · CONTROL</small></span>
+            </div>
+            <button id="club-next" class="club-arrow" aria-label="Next club">›</button>
+          </div>
+          <div class="club-dots" id="club-dots"></div>
+        </div>
+
+        <div class="control-block power-block">
+          <div class="control-label"><span>SHOT POWER</span><strong><span id="power-value">82</span><small>%</small></strong></div>
+          <input id="power-slider" type="range" min="10" max="100" value="82" aria-label="Shot power" />
+          <div class="range-labels"><span>SOFT</span><span>FULL SWING</span></div>
+        </div>
+
+        <button id="hit-button" class="button button-primary hit-button"><span class="hit-icon">↗</span><span>TAKE YOUR SHOT</span><span class="hit-shortcut">SPACE</span></button>
+        <p class="panel-tip"><span>✦</span> Smooth swing. Trust your line.</p>
+
+        <div class="panel-divider"></div>
+        <div class="utility-row">
+          <button id="zoom-out" class="utility-button" aria-label="Zoom out">−</button>
+          <span class="utility-caption">CAMERA</span>
+          <button id="zoom-in" class="utility-button" aria-label="Zoom in">+</button>
+          <span class="utility-spacer"></span>
+          <button id="replay-button" class="utility-button replay-button" title="Replay last shot" aria-label="Replay last shot">⏪ <span>REPLAY</span></button>
+        </div>
+        <p class="keyboard-hint">AIM <kbd>←</kbd> <kbd>→</kbd> &nbsp; HIT <kbd>SPACE</kbd> &nbsp; ZOOM <kbd>SCROLL</kbd></p>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-screen="play"><span>◉</span> PLAY</button>
+      <button class="nav-item" data-screen="career"><span>♜</span> CAREER</button>
+      <button class="nav-item" data-screen="practice"><span>◎</span> PRACTICE</button>
+      <button class="nav-item" data-screen="achievements"><span>✧</span> AWARDS</button>
+      <button class="nav-item" data-screen="settings"><span>⚙</span> SETTINGS</button>
+    </nav>
+
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+      <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" id="modal-close" aria-label="Close dialog">×</button>
+        <p class="eyebrow" id="modal-eyebrow">GOLF LEGENDS</p>
+        <h2 id="modal-title">Choose your round</h2>
+        <div id="modal-content"></div>
+      </section>
+    </div>
+
+    <script type="importmap">
+      { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+    </script>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
