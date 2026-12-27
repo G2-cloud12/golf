@@ -348,7 +348,10 @@ function renderClub() {
   $("#club-name").textContent = club.name;
   $("#club-range").textContent = `${club.range} YDS · ${club.control}`;
   $("#club-icon").textContent = selectedClub === 6 ? "⌁" : selectedClub >= 4 ? "╱" : "╲";
-  $("#club-dots").innerHTML = clubs.map((_, index) => `<span class="${index === selectedClub ? "active" : ""}"></span>`).join("");
+  $("#club-dots").replaceChildren(...clubs.map((_, index) => {
+    const dot = makeElement("span", index === selectedClub ? "active" : "");
+    return dot;
+  }));
 }
 
 function setClub(direction) {
@@ -617,10 +620,59 @@ function showCelebrationForReplay() {
   state.cameraZoom = 0.82;
 }
 
-function openModal(title, eyebrow, markup) {
+function makeElement(tag, className = "", text = "") {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== "") element.textContent = text;
+  return element;
+}
+
+function makeModalButton(text, id, onClick) {
+  const button = makeElement("button", "button button-primary modal-action", text);
+  button.id = id;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function makeStatRow(label, value, detail = "") {
+  const row = makeElement("div", "stat-row");
+  const labelElement = makeElement("span", "", label);
+  if (detail) labelElement.append(makeElement("small", "score-meta", detail));
+  row.append(labelElement, makeElement("strong", "", value));
+  return row;
+}
+
+function makeSettingRow(label, control) {
+  const row = makeElement("label", "setting-row");
+  row.append(makeElement("span", "", label), control);
+  return row;
+}
+
+function makeSelect(id, options) {
+  const select = makeElement("select");
+  select.id = id;
+  for (const { value, label, disabled = false, selected = false } of options) {
+    const option = makeElement("option", "", label);
+    option.value = value;
+    option.disabled = disabled;
+    option.selected = selected;
+    select.append(option);
+  }
+  return select;
+}
+
+function makeCheckbox(id, checked) {
+  const input = makeElement("input");
+  input.type = "checkbox";
+  input.id = id;
+  input.checked = checked;
+  return input;
+}
+
+function openModal(title, eyebrow, content) {
   $("#modal-title").textContent = title;
   $("#modal-eyebrow").textContent = eyebrow;
-  $("#modal-content").innerHTML = markup;
+  $("#modal-content").replaceChildren(content);
   $("#modal-backdrop").hidden = false;
   $("#modal-close").focus();
 }
@@ -645,7 +697,6 @@ function startMode(selectedMode) {
 }
 
 function openPlayMenu(selectedMode = "Quick Play") {
-  const courseOptions = courses.map((course, index) => `<option value="${index}" ${index === courseIndex ? "selected" : ""}>${course.name}</option>`).join("");
   const modes = [
     ["Quick Play", "A relaxed round, one hole at a time.", "◉"],
     ["Career Mode", "Build your legacy. Earn XP every round.", "♜"],
@@ -653,57 +704,90 @@ function openPlayMenu(selectedMode = "Quick Play") {
     ["Mini Golf", "A playful short-course challenge.", "⛳"],
     ["Challenge Mode", "Beat par to earn a bonus.", "✦"]
   ];
-  const modeCards = modes.map(([name, text, icon]) => `<button class="choice-card ${selectedMode === name ? "selected" : ""}" data-mode="${name}"><span class="choice-icon">${icon}</span><strong>${name}</strong><small>${text}</small></button>`).join("");
-  openModal("Choose your round", "FIVE WAYS TO PLAY", `
-    <div class="modal-grid">${modeCards}</div>
-    <label class="setting-row"><span>COURSE</span><select id="course-choice">${courseOptions}</select></label>
-    <button class="button button-primary modal-action" id="start-round">START ROUND <span>→</span></button>
-  `);
-  $("#modal-content").dataset.selectedMode = selectedMode;
-  $("#modal-content").querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => {
-    $("#modal-content").dataset.selectedMode = button.dataset.mode;
-    $("#modal-content").querySelectorAll("[data-mode]").forEach((card) => card.classList.toggle("selected", card === button));
-  }));
-  $("#start-round").addEventListener("click", () => startMode($("#modal-content").dataset.selectedMode));
+  const content = makeElement("div");
+  content.dataset.selectedMode = selectedMode;
+  const grid = makeElement("div", "modal-grid");
+  for (const [name, text, icon] of modes) {
+    const card = makeElement("button", `choice-card ${selectedMode === name ? "selected" : ""}`);
+    card.type = "button";
+    card.dataset.mode = name;
+    card.append(makeElement("span", "choice-icon", icon), makeElement("strong", "", name), makeElement("small", "", text));
+    card.addEventListener("click", () => {
+      content.dataset.selectedMode = name;
+      grid.querySelectorAll("[data-mode]").forEach((candidate) => candidate.classList.toggle("selected", candidate === card));
+    });
+    grid.append(card);
+  }
+  const courseSelect = makeSelect("course-choice", courses.map((course, index) => ({
+    value: String(index), label: course.name, selected: index === courseIndex
+  })));
+  const startButton = makeModalButton("START ROUND →", "start-round", () => startMode(content.dataset.selectedMode));
+  content.append(grid, makeSettingRow("COURSE", courseSelect), startButton);
+  openModal("Choose your round", "FIVE WAYS TO PLAY", content);
 }
 
 function openProfile() {
   const best = progress.best === null ? "—" : `${progress.best} strokes`;
-  openModal("Player profile", "THE PLAYER", `
-    <div class="stat-row"><span>PLAYER</span><strong>JORDAN DAVIS · LVL 04</strong></div>
-    <div class="stat-row"><span>EXPERIENCE</span><strong>${progress.xp} XP</strong></div>
-    <div class="stat-row"><span>ROUNDS COMPLETED</span><strong>${progress.rounds}</strong></div>
-    <div class="stat-row"><span>PERSONAL BEST</span><strong>${best}</strong></div>
-    <div class="stat-row"><span>UNLOCKED BALLS</span><strong>${unlockedBallCount()} / ${ballSkins.length}</strong></div>
-    <p class="modal-copy">Your career progress and scores are saved locally on this device. Keep playing to unlock more gear and achievements.</p>
-    <button class="button button-primary modal-action" id="leaderboard-open">VIEW LOCAL LEADERBOARD</button>
-    <button class="button button-primary modal-action" id="profile-play">BACK TO THE COURSE</button>
-  `);
-  $("#leaderboard-open").addEventListener("click", openLeaderboard);
-  $("#profile-play").addEventListener("click", closeModal);
+  const content = makeElement("div");
+  content.append(
+    makeStatRow("PLAYER", "JORDAN DAVIS · LVL 04"),
+    makeStatRow("EXPERIENCE", `${progress.xp} XP`),
+    makeStatRow("ROUNDS COMPLETED", String(progress.rounds)),
+    makeStatRow("PERSONAL BEST", best),
+    makeStatRow("UNLOCKED BALLS", `${unlockedBallCount()} / ${ballSkins.length}`),
+    makeElement("p", "modal-copy", "Your career progress and scores are saved locally on this device. Keep playing to unlock more gear and achievements."),
+    makeModalButton("VIEW LOCAL LEADERBOARD", "leaderboard-open", openLeaderboard),
+    makeModalButton("BACK TO THE COURSE", "profile-play", closeModal)
+  );
+  openModal("Player profile", "THE PLAYER", content);
 }
 
 function openLeaderboard() {
-  const rows = progress.scores.length
-    ? progress.scores.slice(0, 5).map((score, index) => `<div class="stat-row"><span>${String(index + 1).padStart(2, "0")} · ${score.course}<small class="score-meta">${score.mode} · ${score.date}</small></span><strong>${score.strokes} STROKES</strong></div>`).join("")
-    : `<p class="modal-copy">Complete a round to record your first score on this device.</p>`;
-  openModal("Local leaderboard", "YOUR BEST ROUNDS", `${rows}<p class="modal-copy">Scores are stored only in this browser and are not shared online.</p>`);
+  const content = makeElement("div");
+  if (progress.scores.length) {
+    progress.scores.slice(0, 5).forEach((score, index) => {
+      const entry = score && typeof score === "object" ? score : {};
+      content.append(makeStatRow(
+        `${String(index + 1).padStart(2, "0")} · ${String(entry.course ?? "Unknown course")}`,
+        `${String(entry.strokes ?? "—")} STROKES`,
+        `${String(entry.mode ?? "Quick Play")} · ${String(entry.date ?? "")}`
+      ));
+    });
+  } else {
+    content.append(makeElement("p", "modal-copy", "Complete a round to record your first score on this device."));
+  }
+  content.append(makeElement("p", "modal-copy", "Scores are stored only in this browser and are not shared online."));
+  openModal("Local leaderboard", "YOUR BEST ROUNDS", content);
 }
 
 function openSettings() {
-  const ballOptions = ballSkins.map(([color, name], index) => `<option value="${color}" ${index >= unlockedBallCount() ? "disabled" : ""}>${name}${index >= unlockedBallCount() ? " · LOCKED" : ""}</option>`).join("");
-  openModal("Course settings", "MAKE IT YOURS", `
-    <label class="setting-row"><span>WEATHER</span><select id="weather-choice"><option>Clear</option><option>Windy</option><option>Rain</option></select></label>
-    <label class="setting-row"><span>DAY / NIGHT</span><input id="night-choice" type="checkbox" ${dayNight ? "checked" : ""}></label>
-    <label class="setting-row"><span>AMBIENT SOUND</span><input id="sound-choice" type="checkbox" ${progress.sound ? "checked" : ""}></label>
-    <label class="setting-row"><span>GOLF BALL</span><select id="ball-choice">${ballOptions}</select></label>
-    <label class="setting-row"><span>GOLFER OUTFIT</span><select id="outfit-choice"><option value="#c6d89c">Fairway Green</option><option value="#d99a78">Terracotta</option><option value="#91b8d3">Coastal Blue</option><option value="#dfd9c2">Classic Cream</option></select></label>
-    <p class="modal-copy">Changes apply immediately and your preferences are saved on this device.</p>
-    <button class="button button-primary modal-action" id="settings-done">DONE</button>
-  `);
-  $("#weather-choice").value = weather;
-  $("#ball-choice").value = progress.ball;
-  $("#outfit-choice").value = progress.playerColor;
+  const content = makeElement("div");
+  const weatherSelect = makeSelect("weather-choice", ["Clear", "Windy", "Rain"].map((value) => ({ value, label: value, selected: weather === value })));
+  const nightToggle = makeCheckbox("night-choice", dayNight);
+  const soundToggle = makeCheckbox("sound-choice", progress.sound);
+  const ballSelect = makeSelect("ball-choice", ballSkins.map(([value, name], index) => ({
+    value,
+    label: `${name}${index >= unlockedBallCount() ? " · LOCKED" : ""}`,
+    disabled: index >= unlockedBallCount(),
+    selected: progress.ball === value
+  })));
+  const outfitSelect = makeSelect("outfit-choice", [
+    { value: "#c6d89c", label: "Fairway Green" },
+    { value: "#d99a78", label: "Terracotta" },
+    { value: "#91b8d3", label: "Coastal Blue" },
+    { value: "#dfd9c2", label: "Classic Cream" }
+  ]);
+  outfitSelect.value = progress.playerColor;
+  content.append(
+    makeSettingRow("WEATHER", weatherSelect),
+    makeSettingRow("DAY / NIGHT", nightToggle),
+    makeSettingRow("AMBIENT SOUND", soundToggle),
+    makeSettingRow("GOLF BALL", ballSelect),
+    makeSettingRow("GOLFER OUTFIT", outfitSelect),
+    makeElement("p", "modal-copy", "Changes apply immediately and your preferences are saved on this device."),
+    makeModalButton("DONE", "settings-done", closeModal)
+  );
+  openModal("Course settings", "MAKE IT YOURS", content);
   $("#weather-choice").addEventListener("change", (event) => setWeather(event.target.value));
   $("#night-choice").addEventListener("change", (event) => {
     dayNight = event.target.checked;
@@ -727,7 +811,6 @@ function openSettings() {
     ballMesh.material.color.set(progress.ball);
     persist();
   });
-  $("#settings-done").addEventListener("click", closeModal);
 }
 
 function setWeather(value) {
@@ -785,15 +868,25 @@ function openAwards() {
     ["The Collector", "Unlock 3 golf balls", true],
     ["Course Regular", "Complete 10 rounds", progress.rounds >= 10]
   ];
-  openModal("Your achievements", "MILESTONES", awards.map(([name, detail, unlocked]) => `
-    <div class="achievement"><span class="achievement-icon">${unlocked ? "✧" : "◌"}</span><span><strong>${name}${unlocked ? " · UNLOCKED" : ""}</strong><small>${detail}</small></span></div>
-  `).join(""));
+  const content = makeElement("div");
+  for (const [name, detail, unlocked] of awards) {
+    const description = makeElement("span");
+    description.append(
+      makeElement("strong", "", `${name}${unlocked ? " · UNLOCKED" : ""}`),
+      makeElement("small", "", detail)
+    );
+    const achievement = makeElement("div", "achievement");
+    achievement.append(makeElement("span", "achievement-icon", unlocked ? "✧" : "◌"), description);
+    content.append(achievement);
+  }
+  openModal("Your achievements", "MILESTONES", content);
 }
 
 function clubGuide() {
-  openModal("Club guide", "CHOOSE YOUR SHOT", clubs.map((club) => `
-    <div class="stat-row"><span>${club.name} · ${club.control}</span><strong>${club.range} YDS</strong></div>
-  `).join("") + `<p class="modal-copy">Club distance is a guide. Terrain, wind, and shot power change how far the ball travels.</p>`);
+  const content = makeElement("div");
+  for (const club of clubs) content.append(makeStatRow(`${club.name} · ${club.control}`, `${club.range} YDS`));
+  content.append(makeElement("p", "modal-copy", "Club distance is a guide. Terrain, wind, and shot power change how far the ball travels."));
+  openModal("Club guide", "CHOOSE YOUR SHOT", content);
 }
 
 $("#aim-slider").addEventListener("input", (event) => setAim(event.target.value));
